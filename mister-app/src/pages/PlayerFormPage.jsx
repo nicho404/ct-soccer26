@@ -24,6 +24,7 @@ const EMPTY = {
   piede: 'destro',
   altezza: '',
   overall: '',
+  carta: { parole: '', tecnica: '', elemento: '', storia: '' },
   statoAttivita: 'sicuro',
   acciaccato: false,
   condizione: '',
@@ -60,6 +61,7 @@ export default function PlayerFormPage() {
   const puoiUscire = useModificheNonSalvate(useSporco(form, loaded))
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
+  const setCarta = (key, value) => setForm((f) => ({ ...f, carta: { ...(f.carta ?? {}), [key]: value } }))
 
   const toggleInList = (key, value) =>
     setForm((f) => ({
@@ -544,6 +546,46 @@ export default function PlayerFormPage() {
           value={form.note}
           onChange={(e) => set('note', e.target.value)}
           placeholder="Caratteristiche, storia, cose da ricordare…"
+        />
+      </div>
+
+      <div className="section-title">Carta giocatore</div>
+      <div className="field">
+        <label>Parole chiave (fronte della carta)</label>
+        <input
+          className="input"
+          value={form.carta?.parole ?? ''}
+          onChange={(e) => setCarta('parole', e.target.value)}
+          placeholder="Es. Intercetti · Lettura"
+        />
+      </div>
+      <div className="row" style={{ gap: 10, alignItems: 'flex-start' }}>
+        <div className="field" style={{ flex: 1 }}>
+          <label>Tecnica speciale</label>
+          <input
+            className="input"
+            value={form.carta?.tecnica ?? ''}
+            onChange={(e) => setCarta('tecnica', e.target.value)}
+            placeholder="Es. Zanna d'Acciaio"
+          />
+        </div>
+        <div className="field" style={{ width: 120 }}>
+          <label>Elemento</label>
+          <input
+            className="input"
+            value={form.carta?.elemento ?? ''}
+            onChange={(e) => setCarta('elemento', e.target.value)}
+            placeholder="Fuoco…"
+          />
+        </div>
+      </div>
+      <div className="field">
+        <label>Storia della tecnica</label>
+        <textarea
+          className="textarea"
+          value={form.carta?.storia ?? ''}
+          onChange={(e) => setCarta('storia', e.target.value)}
+          placeholder="Due righe sul retro della carta"
         />
       </div>
 

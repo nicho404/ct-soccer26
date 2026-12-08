@@ -448,7 +448,28 @@ a.card {
 }
 .rosa-fascia.fascia-capitano { background: var(--warn); color: var(--bg); }
 .rosa-fascia.fascia-vice { border: 1px solid var(--warn); color: var(--warn); background: transparent; }
-.rosa-presenze { width: 40px; flex-shrink: 0; display: flex; justify-content: flex-end; }
+.rosa-presenze { display: flex; justify-content: flex-end; }
+.rosa-presenze .presenze-pct { font-size: 0.68rem; font-weight: 700; }
+/* Colonna destra della riga: overall della carta in grande, presenze in piccolo sotto */
+.rosa-carta {
+  width: 44px; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+}
+.rosa-ovr { font-size: 1.45rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--carta-testo, var(--text)); }
+/* Rarità della carta: bordo e velo del colore della carta (token carta-*) */
+.card.rosa-riga[class*='carta-'] {
+  border-left: 4px solid var(--carta);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--carta) 20%, var(--surface)), var(--surface) 70%);
+}
+.carta-bronzo { --carta: var(--carta-bronzo); --carta-testo: var(--carta-bronzo); }
+.carta-argento { --carta: var(--carta-argento); --carta-testo: var(--carta-argento); }
+.carta-oro { --carta: var(--carta-oro); --carta-testo: var(--carta-oro); }
+.carta-prisma { --carta: var(--carta-prisma); --carta-testo: var(--carta-prisma); }
+.card.rosa-riga.carta-prisma {
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--carta-prisma) 24%, var(--surface)),
+    color-mix(in srgb, var(--ruolo-cen) 14%, var(--surface)) 35%,
+    var(--surface) 75%);
+}
 /* Percentuale presenze: il numero nel colore della fascia */
 .presenze-pct { font-weight: 800; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .presenze-etichetta { font-weight: 600; color: var(--muted); }
@@ -903,6 +924,41 @@ button.scheda.attiva { background: var(--accent); color: var(--on-accent); }
   color: var(--muted);
   margin-bottom: 2px;
 }
+
+/* Carta del giocatore: la card prende il colore della rarità */
+.player-card.carta-bronzo { --tema: var(--carta-bronzo); --tema-testo: var(--carta-bronzo); }
+.player-card.carta-argento { --tema: var(--carta-argento); --tema-testo: var(--carta-argento); }
+.player-card.carta-oro { --tema: var(--carta-oro); --tema-testo: var(--carta-oro); }
+.player-card.carta-prisma { --tema: var(--carta-prisma); --tema-testo: var(--carta-prisma); }
+.player-card[class*='carta-'] .ovr { font-size: 2.4rem; }
+
+/* Carta FC: statistiche dei test in grande, poi stile di gioco e tecnica */
+.scheda-fc { border-top: 3px solid var(--carta, var(--accent)); display: flex; flex-direction: column; gap: 10px; }
+.fc-stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fc-stat {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px;
+  border-radius: var(--radius); background: var(--surface-2);
+}
+.fc-stat-valore { font-size: 1.9rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--carta-testo, var(--text)); }
+.fc-stat-sigla { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; color: var(--muted); }
+.fc-stat-grezzo { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.fc-test-data { margin-top: -4px; }
+.fc-parole { font-weight: 800; font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--carta-testo, var(--accent-strong)); }
+.fc-stili { gap: 6px; }
+.fc-tecnica { padding-top: 8px; border-top: 1px solid var(--border); }
+
+/* Note: righe piccole, un tocco apre tutte le note per esteso */
+.nota-compatta {
+  all: unset; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; font-size: 0.82rem; color: var(--muted);
+}
+.note-elenco { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; font: inherit; color: inherit; }
+.nota-riga { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 0.8rem; }
+.nota-riga .badge { font-size: 0.66rem; padding: 0 5px; flex-shrink: 0; }
+.nota-data { color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.nota-testo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.nota-tutte { font-size: 0.8rem; font-weight: 700; color: var(--accent-strong); margin-top: 2px; }
+.note-modale { max-height: 70vh; overflow-y: auto; }
 
 /* Riepilogo criteri con barre e trend */
 .crit-media-row {
