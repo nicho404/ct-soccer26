@@ -158,6 +158,22 @@ export default function PlayerDetailPage() {
     ? Math.round((votiRecenti.reduce((a, b) => a + b, 0) / votiRecenti.length) * 20)
     : null)
 
+  const haVoti = observations.some((o) => Object.keys(o.voti ?? {}).some((k) => scalaKeys.has(k)))
+  const datiFissi = [
+    PIEDI.find((pd) => pd.value === player.piede)?.label && `Piede ${PIEDI.find((pd) => pd.value === player.piede).label.toLowerCase()}`,
+    player.altezza ? `${player.altezza} cm` : null,
+    player.calciFissi?.length
+      ? `Calci fissi: ${player.calciFissi.map((k) => CALCI_FISSI.find((c) => c.key === k)?.label ?? k).join(', ')}`
+      : null,
+  ].filter(Boolean)
+  const tratti = [
+    CARATTERE.find((c) => c.value === player.carattere)?.label,
+    player.gestioneErrore &&
+      `errore: gestione ${GESTIONE_ERRORE.find((g) => g.value === player.gestioneErrore)?.label.toLowerCase()}`,
+    player.chiamaMarcature && 'chiama le marcature',
+    ...(player.noteFisiche ?? []),
+  ].filter(Boolean)
+
   const setStato = async (value) => {
     await db.players.update(playerId, { statoAttivita: value })
   }
@@ -230,21 +246,15 @@ export default function PlayerDetailPage() {
             {player.ruoloNaturale || '—'}
           </span>
         </div>
-        {rischio && (
+        {/* Rischio scontento solo quando c'è qualcosa da sapere; il dettaglio
+            dei numeri resta nel tooltip dei badge sopra. */}
+        {rischio && rischio.livello !== 'nessuno' && (
           <div className="player-card-rischio">
             <span className={`badge ${badgeTono(TONO_RISCHIO[rischio.livello])}`}>
               Rischio scontento: {rischio.label.toLowerCase()}
             </span>
             <span className="small">{rischio.causa}</span>
-          </div>
-        )}
-        {(presenze?.totale > 0 || rischio) && (
-          <div className="player-card-dettaglio muted small">
-            {presenze && presenze.totale > 0 && (
-              <div>Presenze: {presenze.presenti} su {presenze.totale} tra allenamenti e partite</div>
-            )}
-            {minutaggio && <div>Minuti: {minutaggio.dettaglio}</div>}
-            {rischio?.nota && <div>{rischio.nota}</div>}
+            {rischio.nota && <span className="small muted">{rischio.nota}</span>}
           </div>
         )}
       </div>
@@ -289,183 +299,97 @@ export default function PlayerDetailPage() {
         </div>
       )}
 
-      <div className="card">
-        <InfoRow label="Posizione naturale">
-          <span className={`badge badge-role-${famigliaRuolo(player.ruoloNaturale) || 'none'}`}>
+      {/* Profilo: le informazioni fisse in poche righe */}
+      <div className="card profilo">
+        <div className="chip-row profilo-ruoli">
+          <span className={`badge badge-role-${famigliaRuolo(player.ruoloNaturale) || 'none'}`} title={ruoloLabel(player.ruoloNaturale)}>
             {player.ruoloNaturale || '—'}
           </span>
-          {player.ruoloNaturale && (
-            <span className="muted small"> {ruoloLabel(player.ruoloNaturale)}</span>
+          {player.ruoloNaturale && <span className="small">{ruoloLabel(player.ruoloNaturale)}</span>}
+          {player.ruoliAdattati?.length > 0 && (
+            <>
+              <span className="muted small">copre</span>
+              {player.ruoliAdattati.map((r) => (
+                <span key={r} className={`badge badge-role-${famigliaRuolo(r) || 'none'}`} title={ruoloLabel(r)}>{r}</span>
+              ))}
+            </>
           )}
-        </InfoRow>
-        <InfoRow label="Può coprire">
-          {player.ruoliAdattati?.length
-            ? player.ruoliAdattati.map((r) => (
-                <span
-                  key={r}
-                  className={`badge badge-role-${famigliaRuolo(r) || 'none'}`}
-                  title={ruoloLabel(r)}
-                  style={{ marginRight: 4 }}
-                >
-                  {r}
-                </span>
-              ))
-            : '—'}
-        </InfoRow>
-        <InfoRow label="Ruoli tattici">
-          {player.ruoliTattici?.length
-            ? player.ruoliTattici.map((r) => (
-                <span
-                  key={r}
-                  className={`badge badge-role-${famigliaRuoloTattico(r) || 'none'}`}
-                  style={{ marginRight: 4 }}
-                >
-                  {r}
-                </span>
-              ))
-            : '—'}
-          {player.ruoliTatticiDaRivedere && (
-            <button
-              type="button"
-              className="badge badge-warn tappable"
-              style={{ marginLeft: 4, border: 0, font: 'inherit', cursor: 'pointer' }}
-              onClick={() => setRivedi(true)}
-            >
-              <IconAlert size={13} /> da rivedere
-            </button>
-          )}
-        </InfoRow>
-        <InfoRow label="Piede">
-          {PIEDI.find((p) => p.value === player.piede)?.label ?? '—'}
-        </InfoRow>
-        <InfoRow label="Altezza">
-          {player.altezza ? `${player.altezza} cm` : '—'}
-        </InfoRow>
-        <InfoRow label="Calci fissi">
-          {player.calciFissi?.length
-            ? player.calciFissi
-                .map((k) => CALCI_FISSI.find((c) => c.key === k)?.label ?? k)
-                .join(', ')
-            : '—'}
-        </InfoRow>
-        <InfoRow label="Carattere">
-          {[
-            CARATTERE.find((c) => c.value === player.carattere)?.label,
-            player.gestioneErrore &&
-              `errore: gestione ${GESTIONE_ERRORE.find((g) => g.value === player.gestioneErrore)?.label.toLowerCase()}`,
-            player.chiamaMarcature && 'chiama le marcature',
-          ].filter(Boolean).join(' · ') || '—'}
-        </InfoRow>
-        <InfoRow label="Fisico">
-          {player.noteFisiche?.length ? player.noteFisiche.join(', ') : '—'}
-        </InfoRow>
-        {player.condizione && <InfoRow label="Condizione">{player.condizione}</InfoRow>}
-        {player.note && (
-          <InfoRow label="Note">
-            <button type="button" className="nota-compatta" onClick={() => setNoteAperte(true)}>
-              {player.note}
-            </button>
-          </InfoRow>
+        </div>
+        {(player.ruoliTattici?.length > 0 || player.ruoliTatticiDaRivedere) && (
+          <div className="chip-row profilo-ruoli">
+            {player.ruoliTattici?.map((r) => (
+              <span key={r} className={`badge badge-role-${famigliaRuoloTattico(r) || 'none'}`}>{r}</span>
+            ))}
+            {player.ruoliTatticiDaRivedere && (
+              <button
+                type="button"
+                className="badge badge-warn tappable"
+                style={{ border: 0, font: 'inherit', cursor: 'pointer' }}
+                onClick={() => setRivedi(true)}
+              >
+                <IconAlert size={13} /> da rivedere
+              </button>
+            )}
+          </div>
+        )}
+        {datiFissi.length > 0 && <div className="small profilo-riga">{datiFissi.join(' · ')}</div>}
+        {tratti.length > 0 && <div className="small muted profilo-riga">{tratti.join(' · ')}</div>}
+        {(player.condizione || player.note) && (
+          <button type="button" className="profilo-note" onClick={() => setNoteAperte(true)}>
+            {player.condizione && <span className="nota-compatta"><strong>Condizione</strong> {player.condizione}</span>}
+            {player.note && <span className="nota-compatta"><strong>Note</strong> {player.note}</span>}
+          </button>
         )}
       </div>
 
+      {/* Stagione: i numeri in riquadri, il dettaglio per competizione a richiesta */}
       <div className="section-title">Stagione</div>
-      <div className="card">
-        <InfoRow label="Presenze allenamenti">{pct === null ? 'Nessun dato' : `${pct}%`}</InfoRow>
-        <InfoRow label="Partite giocate">
-          {stagione
-            ? `${stagione.presenze} (${stagione.titolarita} da titolare)`
-            : 'Nessun dato'}
-        </InfoRow>
-        <InfoRow label="Minuti giocati">{minuti > 0 ? `${minuti}′` : 'Nessun dato'}</InfoRow>
-        {perComp.length > 1 &&
-          perComp.map(({ competitionId, minuti: min }) => (
-            <InfoRow key={competitionId ?? 'none'} label={`· ${compNome(competitionId)}`}>
-              {min}′
-            </InfoRow>
-          ))}
-        <InfoRow label="Gol e assist">
-          {stagione && (stagione.gol > 0 || stagione.assist > 0)
-            ? `${stagione.gol} gol · ${stagione.assist} assist`
-            : 'Nessuno'}
-        </InfoRow>
+      <div className="stat-grid compatto stagione-griglia">
+        <div className="stat-tile">
+          <div className="value">{stagione ? stagione.presenze : 0}</div>
+          <div className="label">Partite{stagione?.titolarita ? ` · ${stagione.titolarita} tit.` : ''}</div>
+        </div>
+        <div className="stat-tile">
+          <div className="value">{minuti > 0 ? `${minuti}′` : '–'}</div>
+          <div className="label">Minuti</div>
+        </div>
+        <div className="stat-tile">
+          <div className="value">{stagione ? `${stagione.gol}+${stagione.assist}` : '0+0'}</div>
+          <div className="label">Gol + assist</div>
+        </div>
+        <div className="stat-tile">
+          <div className="value">{pct === null ? '–' : `${pct}%`}</div>
+          <div className="label">Allenamenti</div>
+        </div>
+        {porta.partite > 0 && (
+          <div className="stat-tile">
+            <div className="value">{porta.partite}</div>
+            <div className="label">In porta · {porta.minuti}′</div>
+          </div>
+        )}
         {stagione && (stagione.gialli > 0 || stagione.rossi > 0) && (
-          <InfoRow label="Cartellini">
-            <span className="icona-testo" style={{ gap: 10 }}>
+          <div className="stat-tile">
+            <div className="value icona-testo" style={{ gap: 8, justifyContent: 'center' }}>
               {stagione.gialli > 0 && <span className="icona-testo">{stagione.gialli} <Cartellino colore="giallo" /></span>}
               {stagione.rossi > 0 && <span className="icona-testo">{stagione.rossi} <Cartellino colore="rosso" /></span>}
-            </span>
-          </InfoRow>
-        )}
-        <InfoRow label="In porta">
-          {porta.partite > 0 ? `${porta.partite} partite · ${porta.minuti}′` : 'Mai'}
-        </InfoRow>
-      </div>
-
-      {incarichiPartite.length > 0 && (
-        <>
-          <div className="section-title">Incarichi in partita</div>
-          <div className="card">
-            {incarichiPartite.map((r) => {
-              const a = incaricoInfo(r.assegnato)
-              const s = incaricoInfo(r.svolto)
-              const avv = opponents.find((o) => o.id === r.opponentId)?.nome
-              return (
-                <InfoRow key={r.matchId} label={`${formatDataPartita(r.data)}${avv ? ` · ${avv}` : ''}`}>
-                  <span className="icona-testo">
-                    {a ? <><Simbolo gruppo="incarico" valore={a.value} size={14} /> {a.label}</> : 'Nessuno'}
-                    {' → '}
-                    {s ? <><Simbolo gruppo="incarico" valore={s.value} size={14} /> {s.label}</> : 'svolto da segnare'}
-                    {a && s && a.value === s.value && <IconCheck size={14} aria-label="Come assegnato" />}
-                  </span>
-                </InfoRow>
-              )
-            })}
-          </div>
-        </>
-      )}
-
-      <div className="section-title row">
-        <span style={{ flex: 1 }}>Intese ({intese.length})</span>
-        <button
-          className="btn btn-sm"
-          onClick={() => navigate(`/intese/nuova?player=${playerId}`)}
-        >
-          + Nuova
-        </button>
-      </div>
-      {intese.length === 0 ? (
-        <div className="card muted small">
-          Nessuna intesa registrata: quando vedi che si capisce con qualcuno, creala da qui.
-        </div>
-      ) : (
-        intese.map((i) => {
-          const tipo = TIPI_INTESA.find((t) => t.value === i.tipo)
-          return (
-            <div
-              className="card tappable"
-              key={i.id}
-              onClick={() => navigate(`/intese/${i.id}`)}
-              style={{ cursor: 'pointer' }}
-            >
-              <div className="row">
-                <span className="role-dot" style={{ background: coloreIntesa(i.tipo) }} />
-                <strong className="small">
-                  {i.playerIds.map(nomeDi).join(' + ')}
-                </strong>
-                <span className="spacer" />
-                <span className="badge badge-accent">{tipo?.label ?? i.tipo}</span>
-              </div>
-              {i.descrizione && (
-                <p className="small muted" style={{ margin: '8px 0 0' }}>{i.descrizione}</p>
-              )}
             </div>
-          )
-        })
+            <div className="label">Cartellini</div>
+          </div>
+        )}
+      </div>
+      {perComp.length > 1 && (
+        <details className="sezione-chiusa">
+          <summary>Minuti per competizione</summary>
+          <div className="card">
+            {perComp.map(({ competitionId, minuti: min }) => (
+              <InfoRow key={competitionId ?? 'none'} label={compNome(competitionId)}>{min}′</InfoRow>
+            ))}
+          </div>
+        </details>
       )}
 
-      <div className="section-title">Osservazioni ({observations.length})</div>
-      {observations.length > 0 && (
+      <div className="section-title">Note e osservazioni ({observations.length})</div>
+      {haVoti && (
         <div className="card">
           <p className="muted small" style={{ marginTop: 0 }}>
             Media delle ultime 3 osservazioni per criterio; la freccia confronta l'ultimo voto col precedente.
@@ -498,12 +422,11 @@ export default function PlayerDetailPage() {
       )}
       {observations.length === 0 ? (
         <div className="card muted small">
-          Nessuna osservazione registrata. Le aggiungerai dalla schermata Osservazione durante
-          partitelle e allenamenti.
+          Nessuna osservazione: le aggiungi dalla schermata Osservazione.
         </div>
       ) : (
         <button type="button" className="card tappable note-elenco" onClick={() => setNoteAperte(true)}>
-          {observations.slice(0, 6).map((o) => (
+          {observations.slice(0, 4).map((o) => (
             <span className="nota-riga" key={o.id}>
               <span className="nota-data">{o.data?.slice(8, 10)}/{o.data?.slice(5, 7)}</span>
               <span className="badge">{o.contesto}</span>
@@ -516,32 +439,96 @@ export default function PlayerDetailPage() {
         </button>
       )}
 
-      <div className="section-title">Stato attività</div>
-      <div className="chip-row" style={{ marginBottom: 10 }}>
-        {STATI_ATTIVITA.map((s) => (
-          <button
-            key={s.value}
-            className={`chip chip-sm ${player.statoAttivita === s.value ? 'selected' : ''}`}
-            onClick={() => setStato(s.value)}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-      {!isAttivo(player) && (
-        <p className="muted small" style={{ marginTop: 0 }}>
-          Inattivo: resta nell'archivio ma sparisce dalla rosa attiva.
-        </p>
+      {/* Il resto chiuso: si apre solo quando serve */}
+      <details className="sezione-chiusa">
+        <summary>Intese ({intese.length})</summary>
+        <button
+          className="btn btn-sm"
+          style={{ marginBottom: 8 }}
+          onClick={() => navigate(`/intese/nuova?player=${playerId}`)}
+        >
+          + Nuova intesa
+        </button>
+        {intese.map((i) => {
+            const tipo = TIPI_INTESA.find((t) => t.value === i.tipo)
+            return (
+              <div
+                className="card tappable"
+                key={i.id}
+                onClick={() => navigate(`/intese/${i.id}`)}
+                style={{ cursor: 'pointer' }}
+              >
+                <div className="row">
+                  <span className="role-dot" style={{ background: coloreIntesa(i.tipo) }} />
+                  <strong className="small">
+                    {i.playerIds.map(nomeDi).join(' + ')}
+                  </strong>
+                  <span className="spacer" />
+                  <span className="badge badge-accent">{tipo?.label ?? i.tipo}</span>
+                </div>
+                {i.descrizione && (
+                  <p className="small muted" style={{ margin: '8px 0 0' }}>{i.descrizione}</p>
+                )}
+              </div>
+            )
+          })}
+      </details>
+
+      {incarichiPartite.length > 0 && (
+        <details className="sezione-chiusa">
+          <summary>Incarichi in partita ({incarichiPartite.length})</summary>
+          <div className="card">
+            {incarichiPartite.map((r) => {
+              const a = incaricoInfo(r.assegnato)
+              const s = incaricoInfo(r.svolto)
+              const avv = opponents.find((o) => o.id === r.opponentId)?.nome
+              return (
+                <InfoRow key={r.matchId} label={`${formatDataPartita(r.data)}${avv ? ` · ${avv}` : ''}`}>
+                  <span className="icona-testo">
+                    {a ? <><Simbolo gruppo="incarico" valore={a.value} size={14} /> {a.label}</> : 'Nessuno'}
+                    {' → '}
+                    {s ? <><Simbolo gruppo="incarico" valore={s.value} size={14} /> {s.label}</> : 'svolto da segnare'}
+                    {a && s && a.value === s.value && <IconCheck size={14} aria-label="Come assegnato" />}
+                  </span>
+                </InfoRow>
+              )
+            })}
+          </div>
+        </details>
       )}
 
-      <div className="section-title">Azioni</div>
-      <button className="btn btn-danger btn-block" onClick={remove}>
-        Elimina giocatore
-      </button>
+      <details className="sezione-chiusa">
+        <summary>Gestione: stato attività ed eliminazione</summary>
+        <div className="chip-row" style={{ marginBottom: 10 }}>
+          {STATI_ATTIVITA.map((st) => (
+            <button
+              key={st.value}
+              className={`chip chip-sm ${player.statoAttivita === st.value ? 'selected' : ''}`}
+              onClick={() => setStato(st.value)}
+            >
+              {st.label}
+            </button>
+          ))}
+        </div>
+        {!isAttivo(player) && (
+          <p className="muted small" style={{ marginTop: 0 }}>
+            Inattivo: resta nell'archivio ma sparisce dalla rosa attiva.
+          </p>
+        )}
+        <button className="btn btn-danger btn-block" onClick={remove}>
+          Elimina giocatore
+        </button>
+      </details>
 
       {noteAperte && (
         <Modal titolo={`Note · ${nomeBreve(player)}`} onClose={() => setNoteAperte(false)}>
           <div className="note-modale">
+            {player.condizione && (
+              <div className="card">
+                <strong className="small">Condizione fisica</strong>
+                <p className="small" style={{ margin: '6px 0 0', whiteSpace: 'pre-line' }}>{player.condizione}</p>
+              </div>
+            )}
             {player.note && (
               <div className="card">
                 <strong className="small">Note della scheda</strong>
