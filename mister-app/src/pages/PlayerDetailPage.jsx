@@ -100,9 +100,12 @@ export default function PlayerDetailPage() {
   const scalaKeys = new Set(CRITERI_OSSERVAZIONE.map((c) => c.key))
   const votiRecenti = observations.slice(0, 3)
     .flatMap((o) => Object.entries(o.voti ?? {}).filter(([k]) => scalaKeys.has(k)).map(([, v]) => v))
-  const overall = votiRecenti.length
+  // L'overall della carta giocatore, se segnato a mano nella scheda, ha la
+  // precedenza sul calcolo dalle osservazioni.
+  const overallCarta = player.overall === '' || player.overall == null ? null : Number(player.overall)
+  const overall = overallCarta ?? (votiRecenti.length
     ? Math.round((votiRecenti.reduce((a, b) => a + b, 0) / votiRecenti.length) * 20)
-    : null
+    : null)
 
   const setStato = async (value) => {
     await db.players.update(playerId, { statoAttivita: value })
