@@ -23,6 +23,7 @@ const EMPTY = {
   ruoliTattici: [],
   piede: 'destro',
   altezza: '',
+  overall: '',
   statoAttivita: 'sicuro',
   acciaccato: false,
   condizione: '',
@@ -96,6 +97,7 @@ export default function PlayerFormPage() {
       soprannome: form.soprannome.trim(),
       numero: form.numero === '' ? '' : Number(form.numero),
       altezza: form.altezza === '' ? '' : Number(form.altezza),
+      overall: form.overall === '' || form.overall == null ? '' : Number(form.overall),
     }
     if (editing) {
       await db.players.update(Number(id), data)
@@ -338,6 +340,19 @@ export default function PlayerFormPage() {
             value={form.altezza}
             onChange={(e) => set('altezza', e.target.value)}
             placeholder="cm"
+          />
+        </div>
+        <div className="field" style={{ width: 110 }}>
+          <label>Overall carta</label>
+          <input
+            className="input"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max="100"
+            value={form.overall ?? ''}
+            onChange={(e) => set('overall', e.target.value)}
+            placeholder="OVR"
           />
         </div>
       </div>
