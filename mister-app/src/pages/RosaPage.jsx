@@ -9,6 +9,7 @@ import { calcolaRischio, impegno } from '../lib/umore'
 import PercentualePresenze from '../components/PercentualePresenze'
 import { FASCE, fasciaDi } from '../lib/fascia'
 import { nomeBreve } from '../lib/nomi'
+import { overallCarta, raritaDi } from '../lib/carta'
 import EmptyState from '../components/EmptyState'
 import Avatar from '../components/Avatar'
 import { IconBandage, IconGlove, IconStar, IconUsers } from '../components/icons'
@@ -34,8 +35,13 @@ function RigaGiocatore({ player, rischio, imp, fascia }) {
   const nomeCompleto = player.nome
   const titolo = player.soprannome || nomeBreve(player)
   const f = FASCE[fascia]
+  const ovr = overallCarta(player)
+  const rarita = raritaDi(ovr)
   return (
-    <NavLink to={`/rosa/${player.id}`} className="card tappable rosa-riga">
+    <NavLink
+      to={`/rosa/${player.id}`}
+      className={`card tappable rosa-riga ${rarita ? `carta-${rarita.value}` : ''}`}
+    >
       <span className="rosa-avatar">
         <Avatar src={player.foto} size={38} />
         <span className="rosa-rischio"><PallinoRischio rischio={rischio} /></span>
@@ -67,8 +73,13 @@ function RigaGiocatore({ player, rischio, imp, fascia }) {
       >
         {player.ruoloNaturale || '—'}
       </span>
-      <span className="rosa-presenze">
-        <PercentualePresenze quota={imp?.quota} />
+      <span className="rosa-carta">
+        {ovr != null && (
+          <span className="rosa-ovr" title={`Overall ${ovr} · carta ${rarita.label.toLowerCase()}`}>{ovr}</span>
+        )}
+        <span className="rosa-presenze">
+          <PercentualePresenze quota={imp?.quota} />
+        </span>
       </span>
     </NavLink>
   )
