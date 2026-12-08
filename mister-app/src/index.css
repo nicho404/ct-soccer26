@@ -448,7 +448,28 @@ a.card {
 }
 .rosa-fascia.fascia-capitano { background: var(--warn); color: var(--bg); }
 .rosa-fascia.fascia-vice { border: 1px solid var(--warn); color: var(--warn); background: transparent; }
-.rosa-presenze { width: 40px; flex-shrink: 0; display: flex; justify-content: flex-end; }
+.rosa-presenze { display: flex; justify-content: flex-end; }
+.rosa-presenze .presenze-pct { font-size: 0.68rem; font-weight: 700; }
+/* Colonna destra della riga: overall della carta in grande, presenze in piccolo sotto */
+.rosa-carta {
+  width: 44px; flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px;
+}
+.rosa-ovr { font-size: 1.45rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--carta-testo, var(--text)); }
+/* Rarità della carta: bordo e velo del colore della carta (token carta-*) */
+.card.rosa-riga[class*='carta-'] {
+  border-left: 4px solid var(--carta);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--carta) 20%, var(--surface)), var(--surface) 70%);
+}
+.carta-bronzo { --carta: var(--carta-bronzo); --carta-testo: var(--carta-bronzo); }
+.carta-argento { --carta: var(--carta-argento); --carta-testo: var(--carta-argento); }
+.carta-oro { --carta: var(--carta-oro); --carta-testo: var(--carta-oro); }
+.carta-prisma { --carta: var(--carta-prisma); --carta-testo: var(--carta-prisma); }
+.card.rosa-riga.carta-prisma {
+  background: linear-gradient(100deg,
+    color-mix(in srgb, var(--carta-prisma) 24%, var(--surface)),
+    color-mix(in srgb, var(--ruolo-cen) 14%, var(--surface)) 35%,
+    var(--surface) 75%);
+}
 /* Percentuale presenze: il numero nel colore della fascia */
 .presenze-pct { font-weight: 800; font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .presenze-etichetta { font-weight: 600; color: var(--muted); }
