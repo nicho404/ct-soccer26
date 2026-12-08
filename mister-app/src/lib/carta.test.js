@@ -19,3 +19,19 @@ describe('carta giocatore', () => {
     expect(raritaDi(null)).toBeNull()
   })
 })
+
+describe('test atletici', () => {
+  it('prende la rilevazione più recente', async () => {
+    const { ultimoTest } = await import('./carta')
+    const p = { testAtletici: [{ data: '2026-11-20', vel: 80 }, { data: '2026-12-07', vel: 85 }] }
+    expect(ultimoTest(p).vel).toBe(85)
+    expect(ultimoTest({})).toBeNull()
+  })
+
+  it('formatta i dati grezzi', async () => {
+    const { statTest } = await import('./carta')
+    const s = statTest({ sprint: 3.16, navetta: 7.97, giri: 6.3333, vel: 85, agi: 89, res: 80 })
+    expect(s.map((x) => x.grezzo)).toEqual(['3,16 s', '7,97 s', '6,33 giri'])
+    expect(statTest(null)).toEqual([])
+  })
+})

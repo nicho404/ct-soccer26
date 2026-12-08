@@ -20,6 +20,7 @@ import { DOMANDE_PER_SLOT } from '../lib/domandeRuolo'
 import Avatar from '../components/Avatar'
 import Modal from '../components/Modal'
 import { nomeBreve } from '../lib/nomi'
+import { overallCarta, raritaDi, ultimoTest, statTest } from '../lib/carta'
 import { Simbolo, Cartellino, badgeTono, coloreIntesa, TONO_RISCHIO, TONO_STATO_ATTIVITA, TONO_TESSERAMENTO } from '../components/simboli'
 import { IconAlert, IconBandage, IconCheck, IconChevronLeft, IconClock, IconClose, IconGlove, IconStar } from '../components/icons'
 
@@ -39,12 +40,21 @@ function InfoRow({ label, children }) {
   )
 }
 
+// Una riga per la lista compatta delle note: la nota generale, altrimenti i
+// criteri votati.
+function testoBreve(o) {
+  if (o.notaGenerale) return o.notaGenerale
+  const voti = CRITERI_OSSERVAZIONE.filter((c) => o.voti?.[c.key]).map((c) => `${c.label} ${o.voti[c.key]}`)
+  return voti.length ? voti.join(' · ') : 'Osservazione senza testo'
+}
+
 export default function PlayerDetailPage() {
   const navigate = useNavigate()
   const { id } = useParams()
   const playerId = Number(id)
 
   const [rivedi, setRivedi] = useState(false)
+  const [noteAperte, setNoteAperte] = useState(false)
   const player = useLiveQuery(() => db.players.get(playerId), [playerId])
   const observations = useLiveQuery(
     () => db.observations.where('playerId').equals(playerId).reverse().sortBy('data'),
@@ -102,8 +112,49 @@ export default function PlayerDetailPage() {
     .flatMap((o) => Object.entries(o.voti ?? {}).filter(([k]) => scalaKeys.has(k)).map(([, v]) => v))
   // L'overall della carta giocatore, se segnato a mano nella scheda, ha la
   // precedenza sul calcolo dalle osservazioni.
-  const overallCarta = player.overall === '' || player.overall == null ? null : Number(player.overall)
-  const overall = overallCarta ?? (votiRecenti.length
+  const ovrCarta = overallCarta(player)
+  const rarita = raritaDi(ovrCarta)
+  const test = ultimoTest(player)
+  const carta = player.carta ?? {}
+  // Scheda estesa di un'osservazione, usata nella finestra con tutte le note.
+  const schedaOsservazione = (o) => (
+        <div className="card" key={o.id}>
+          <div className="row">
+            <strong className="small">{o.data}</strong>
+            <span className="badge">{o.contesto}</span>
+          </div>
+          <div className="row" style={{ flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+            {CRITERI_OSSERVAZIONE.filter((c) => o.voti?.[c.key]).map((c) => (
+              <span className={`badge vote-cell-${o.voti[c.key]}`} key={c.key}>
+                {c.label}: {o.voti[c.key]}
+              </span>
+            ))}
+            {Object.entries(o.voti ?? {}).filter(([k]) => !scalaKeys.has(k)).map(([k, v]) => (
+              <span className="badge" key={k}>
+                {LABEL_DOMANDA[k] ?? k}: {v === 1 ? 'Sì' : 'No'}
+              </span>
+            ))}
+          </div>
+          {CRITERI_OSSERVAZIONE.filter((c) => o.noteCriteri?.[c.key]).map((c) => (
+            <p className="small muted" style={{ margin: '6px 0 0' }} key={c.key}>
+              <strong>{c.label}:</strong> {o.noteCriteri[c.key]}
+            </p>
+          ))}
+          {Object.entries(o.noteCriteri ?? {}).filter(([k]) => !scalaKeys.has(k)).map(([k, testo]) => (
+            <p className="small muted" style={{ margin: '6px 0 0' }} key={k}>
+              <strong>{LABEL_DOMANDA[k] ?? k}:</strong> {testo}
+            </p>
+          ))}
+          {o.ruolo && (
+            <p className="small" style={{ margin: '8px 0 0', color: o.ruolo.ok ? 'var(--ok)' : 'var(--danger)' }}>
+              {o.ruolo.ok ? <IconCheck size={13} /> : <IconClose size={13} />} Ruolo da {o.ruolo.nome}
+              {o.ruolo.motivo && <span className="muted">: {o.ruolo.motivo}</span>}
+            </p>
+          )}
+          {o.notaGenerale && <p className="small" style={{ margin: '8px 0 0' }}>{o.notaGenerale}</p>}
+        </div>
+  )
+  const overall = ovrCarta ?? (votiRecenti.length
     ? Math.round((votiRecenti.reduce((a, b) => a + b, 0) / votiRecenti.length) * 20)
     : null)
 
@@ -138,7 +189,7 @@ export default function PlayerDetailPage() {
       {/* Card stile FC26: foto, badge stato, overall dai voti reali; sotto gli
           stati, presenze, minutaggio e rischio scontento con la sua causa; in
           fondo al riquadro il dettaglio dei due numeri. */}
-      <div className="player-card">
+      <div className={`player-card ${rarita ? `carta-${rarita.value}` : ''}`}>
         <div className="player-card-photo">
           <Avatar src={player.foto} size={76} />
           {player.numero !== '' && player.numero != null && (
@@ -174,7 +225,7 @@ export default function PlayerDetailPage() {
         </div>
         <div className="player-card-overall">
           <div className="ovr">{overall ?? '—'}</div>
-          <div className="ovr-label">OVR</div>
+          <div className="ovr-label">{rarita ? rarita.label.toUpperCase() : 'OVR'}</div>
           <span className={`badge badge-role-${famigliaRuolo(player.ruoloNaturale) || 'none'}`}>
             {player.ruoloNaturale || '—'}
           </span>
@@ -197,6 +248,46 @@ export default function PlayerDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Carta FC: statistiche dei test, parole chiave, stili di gioco e
+          tecnica speciale, in vista subito sotto la card. */}
+      {(test || carta.parole || carta.tecnica || player.stiliGioco?.length > 0) && (
+        <div className={`card scheda-fc ${rarita ? `carta-${rarita.value}` : ''}`}>
+          {test && (
+            <>
+              <div className="fc-stat-grid">
+                {statTest(test).map((st) => (
+                  <div className="fc-stat" key={st.sigla} title={`${st.nome} · ${st.prova}`}>
+                    <span className="fc-stat-valore">{st.valore ?? '–'}</span>
+                    <span className="fc-stat-sigla">{st.sigla}</span>
+                    <span className="fc-stat-grezzo">{st.grezzo}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="muted small fc-test-data">
+                {test.data ? `Test del ${formatDataPartita(test.data)}` : 'Test'}{test.protocollo ? ` · ${test.protocollo}` : ''}
+              </div>
+            </>
+          )}
+          {carta.parole && <div className="fc-parole">{carta.parole}</div>}
+          {player.stiliGioco?.length > 0 && (
+            <div className="chip-row fc-stili">
+              {player.stiliGioco.map((st) => (
+                <span key={st} className="badge badge-accent">{st}</span>
+              ))}
+            </div>
+          )}
+          {carta.tecnica && (
+            <div className="fc-tecnica">
+              <div className="row" style={{ gap: 8 }}>
+                <strong>{carta.tecnica}</strong>
+                {carta.elemento && <span className="badge">{carta.elemento}</span>}
+              </div>
+              {carta.storia && <p className="small muted" style={{ margin: '4px 0 0' }}>{carta.storia}</p>}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="card">
         <InfoRow label="Posizione naturale">
@@ -257,15 +348,6 @@ export default function PlayerDetailPage() {
                 .join(', ')
             : '—'}
         </InfoRow>
-        <InfoRow label="Stili di gioco">
-          {player.stiliGioco?.length
-            ? player.stiliGioco.map((s) => (
-                <span key={s} className="badge badge-accent" style={{ marginRight: 4, marginBottom: 4 }}>
-                  {s}
-                </span>
-              ))
-            : '—'}
-        </InfoRow>
         <InfoRow label="Carattere">
           {[
             CARATTERE.find((c) => c.value === player.carattere)?.label,
@@ -278,7 +360,13 @@ export default function PlayerDetailPage() {
           {player.noteFisiche?.length ? player.noteFisiche.join(', ') : '—'}
         </InfoRow>
         {player.condizione && <InfoRow label="Condizione">{player.condizione}</InfoRow>}
-        {player.note && <InfoRow label="Note">{player.note}</InfoRow>}
+        {player.note && (
+          <InfoRow label="Note">
+            <button type="button" className="nota-compatta" onClick={() => setNoteAperte(true)}>
+              {player.note}
+            </button>
+          </InfoRow>
+        )}
       </div>
 
       <div className="section-title">Stagione</div>
@@ -414,43 +502,18 @@ export default function PlayerDetailPage() {
           partitelle e allenamenti.
         </div>
       ) : (
-        observations.map((o) => (
-          <div className="card" key={o.id}>
-            <div className="row">
-              <strong className="small">{o.data}</strong>
+        <button type="button" className="card tappable note-elenco" onClick={() => setNoteAperte(true)}>
+          {observations.slice(0, 6).map((o) => (
+            <span className="nota-riga" key={o.id}>
+              <span className="nota-data">{o.data?.slice(8, 10)}/{o.data?.slice(5, 7)}</span>
               <span className="badge">{o.contesto}</span>
-            </div>
-            <div className="row" style={{ flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-              {CRITERI_OSSERVAZIONE.filter((c) => o.voti?.[c.key]).map((c) => (
-                <span className={`badge vote-cell-${o.voti[c.key]}`} key={c.key}>
-                  {c.label}: {o.voti[c.key]}
-                </span>
-              ))}
-              {Object.entries(o.voti ?? {}).filter(([k]) => !scalaKeys.has(k)).map(([k, v]) => (
-                <span className="badge" key={k}>
-                  {LABEL_DOMANDA[k] ?? k}: {v === 1 ? 'Sì' : 'No'}
-                </span>
-              ))}
-            </div>
-            {CRITERI_OSSERVAZIONE.filter((c) => o.noteCriteri?.[c.key]).map((c) => (
-              <p className="small muted" style={{ margin: '6px 0 0' }} key={c.key}>
-                <strong>{c.label}:</strong> {o.noteCriteri[c.key]}
-              </p>
-            ))}
-            {Object.entries(o.noteCriteri ?? {}).filter(([k]) => !scalaKeys.has(k)).map(([k, testo]) => (
-              <p className="small muted" style={{ margin: '6px 0 0' }} key={k}>
-                <strong>{LABEL_DOMANDA[k] ?? k}:</strong> {testo}
-              </p>
-            ))}
-            {o.ruolo && (
-              <p className="small" style={{ margin: '8px 0 0', color: o.ruolo.ok ? 'var(--ok)' : 'var(--danger)' }}>
-                {o.ruolo.ok ? <IconCheck size={13} /> : <IconClose size={13} />} Ruolo da {o.ruolo.nome}
-                {o.ruolo.motivo && <span className="muted">: {o.ruolo.motivo}</span>}
-              </p>
-            )}
-            {o.notaGenerale && <p className="small" style={{ margin: '8px 0 0' }}>{o.notaGenerale}</p>}
-          </div>
-        ))
+              <span className="nota-testo">{testoBreve(o)}</span>
+            </span>
+          ))}
+          <span className="nota-tutte">
+            Vedi tutte le note ({observations.length}) in ordine cronologico
+          </span>
+        </button>
       )}
 
       <div className="section-title">Stato attività</div>
@@ -476,6 +539,19 @@ export default function PlayerDetailPage() {
         Elimina giocatore
       </button>
 
+      {noteAperte && (
+        <Modal titolo={`Note · ${nomeBreve(player)}`} onClose={() => setNoteAperte(false)}>
+          <div className="note-modale">
+            {player.note && (
+              <div className="card">
+                <strong className="small">Note della scheda</strong>
+                <p className="small" style={{ margin: '6px 0 0', whiteSpace: 'pre-line' }}>{player.note}</p>
+              </div>
+            )}
+            {[...observations].reverse().map(schedaOsservazione)}
+          </div>
+        </Modal>
+      )}
       {rivedi && (
         <Modal titolo="Ruoli tattici da rivedere" onClose={() => setRivedi(false)}>
           <p className="small" style={{ marginTop: 0 }}>
