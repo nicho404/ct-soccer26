@@ -960,6 +960,27 @@ button.scheda.attiva { background: var(--accent); color: var(--on-accent); }
 .nota-tutte { font-size: 0.8rem; font-weight: 700; color: var(--accent-strong); margin-top: 2px; }
 .note-modale { max-height: 70vh; overflow-y: auto; }
 
+/* Profilo compatto e sezioni chiuse della scheda giocatore */
+.profilo { display: flex; flex-direction: column; gap: 8px; }
+.profilo-ruoli { gap: 6px; align-items: center; }
+.profilo-riga { line-height: 1.4; }
+.profilo-note {
+  all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+  padding-top: 8px; border-top: 1px solid var(--border);
+}
+.profilo-note strong { color: var(--text); margin-right: 4px; }
+.stagione-griglia { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.stagione-griglia .value { font-size: 1.25rem; }
+.sezione-chiusa { margin: 10px 0; }
+.sezione-chiusa > summary {
+  cursor: pointer; list-style: none; padding: 10px 2px; font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+  border-top: 1px solid var(--border);
+}
+.sezione-chiusa > summary::-webkit-details-marker { display: none; }
+.sezione-chiusa > summary::after { content: ' ▸'; }
+.sezione-chiusa[open] > summary::after { content: ' ▾'; }
+
 /* Riepilogo criteri con barre e trend */
 .crit-media-row {
   display: flex;
