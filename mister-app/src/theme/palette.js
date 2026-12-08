@@ -9,6 +9,8 @@
 // - ok / warn / danger: stati, usati come testo sulle superfici
 // - l'accento non coincide con --danger (in Rosso è cremisi): un elemento
 //   scelto non deve sembrare un allarme
+// - carta-*: rarità della carta giocatore (bronzo, argento, oro, prismatica),
+//   usate come testo dell'overall e come bordo/velo della riga in Rosa
 // - ruolo-*: reparti; restano accesi anche nel chiaro perché si vedono sul
 //   campo (scuro) e nei pallini. Come testo il CSS li mescola con --text.
 
@@ -17,6 +19,7 @@ export const TOKEN = [
   'accent', 'accent-strong', 'accent-soft', 'on-accent',
   'ok', 'warn', 'danger',
   'ruolo-por', 'ruolo-dif', 'ruolo-cen', 'ruolo-att',
+  'carta-bronzo', 'carta-argento', 'carta-oro', 'carta-prisma',
   'ombra',
 ]
 
@@ -32,11 +35,13 @@ export const CAMPO = {
 const STATI_SCURO = {
   ok: '#34d399', warn: '#fbbf24', danger: '#f87171',
   'ruolo-por': '#facc15', 'ruolo-dif': '#4ade80', 'ruolo-cen': '#60a5fa', 'ruolo-att': '#f87171',
+  'carta-bronzo': '#e9a66b', 'carta-argento': '#cbd5e1', 'carta-oro': '#fcd34d', 'carta-prisma': '#e9a3ff',
   ombra: '#000000',
 }
 const STATI_CHIARO = {
   ok: '#047857', warn: '#b45309', danger: '#b91c1c',
   'ruolo-por': '#eab308', 'ruolo-dif': '#22c55e', 'ruolo-cen': '#3b82f6', 'ruolo-att': '#ef4444',
+  'carta-bronzo': '#9a5b24', 'carta-argento': '#64748b', 'carta-oro': '#a16207', 'carta-prisma': '#a21caf',
   ombra: '#0f172a',
 }
 
